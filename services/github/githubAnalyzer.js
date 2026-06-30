@@ -2,13 +2,13 @@ import ai from "../ai/gemini.js";
 
 const githubAnalyzer = async (githubSummary) => {
   const prompt = `
-You are an experienced Software Engineering Recruiter.
+You are an experienced  Recruiter.
 
 Analyze the following GitHub profile summary.
 
 Evaluate:
 
-1. GitHub Score (0-100)
+1. GitHub Score (0-100) based on repository quality, diversity, technology stack, project complexity, repository activity, and community impact.
 2. Repository Quality
 3. Repository Diversity
 4. Technology Stack

@@ -14,11 +14,14 @@ export const analyzeLinkedIn = async (req, res) => {
     const extractedText = await extractLinkedIn(req.file.path);
 
     const summary = linkedinSummary(extractedText);
+   
+
 
     const analysis = await linkedinAnalyzer(summary);
 
     return res.status(200).json({
       success: true,
+      
       extractedText,
       
       analysis,

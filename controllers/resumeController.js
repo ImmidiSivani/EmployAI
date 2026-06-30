@@ -100,15 +100,16 @@ export const uploadResume = async (req, res) => {
       });
     }
 
-    const analysis = await analyzeResume(
-      req.file.path,
-      jobDescription
-    );
+    const result = await analyzeResume(
+  req.file.path,
+  jobDescription
+);
 
-    return res.status(200).json({
-      success: true,
-      analysis,
-    });
+return res.status(200).json({
+  success: true,
+  atsScore: result.atsScore,
+  analysis: result.analysis,
+});
 
   } catch (err) {
     console.error(err);

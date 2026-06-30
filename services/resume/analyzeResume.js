@@ -1,66 +1,16 @@
-// import fs from "fs";
-// import ai from "../ai/gemini.js";
-
-// const analyzeResume = async (resumePath, jobDescription) => {
-//   const pdfBytes = fs.readFileSync(resumePath);
-
-//   const prompt = `
-// You are an expert ATS Resume Analyzer.
-
-// Analyze the uploaded resume against the following Job Description.
-
-// Job Description:
-
-// ${jobDescription}
-
-// Return ONLY valid JSON.
-
-// {
-//   "resumeMatchScore": 0,
-//   "atsScore": 0,
-//   "missingSkills": [],
-//   "missingKeywords": [],
-//   "missingResponsibilities": [],
-//   "strengths": [],
-//   "weaknesses": [],
-//   "recommendations": []
-// }
-// `;
-
-//   const response = await ai.models.generateContent({
-//     model: "gemini-2.5-flash",
-
-//     contents: [
-//       {
-//         inlineData: {
-//           mimeType: "application/pdf",
-//           data: pdfBytes.toString("base64"),
-//         },
-//       },
-//       {
-//         text: prompt,
-//       },
-//     ],
-//   });
-
-//   return response.text;
-// };
-
-// export default analyzeResume;
-
-
-
 import ai from "../ai/gemini.js";
 import extractPdfText from "../pdf/extractPdfText.js";
+import resumeScorer from "./resumeScorer.js";
 
 const analyzeResume = async (resumePath, jobDescription) => {
-
+  // Extract text from PDF
   const resumeText = await extractPdfText(resumePath);
 
-  const prompt = `
-You are an experienced ATS system and Technical Recruiter.
+  // Calculate ATS Score
+  const atsScore = resumeScorer(resumeText);
 
-Analyze the following Resume against the Job Description.
+  const prompt = `
+Analyze the following resume against the given job description.
 
 Resume:
 
@@ -70,11 +20,39 @@ Job Description:
 
 ${jobDescription}
 
-Return ONLY JSON.
+The ATS Score has already been calculated.
+
+ATS Score:
+${atsScore.atsScore}/100
+
+ATS Breakdown:
+
+${JSON.stringify(atsScore.breakdown)}
+
+Your task is to evaluate ONLY the resume's relevance to the job description.
+
+Provide:
+
+1. Resume Match Percentage (0-100)
+2. Missing Skills
+3. Missing Technologies
+4. Missing Keywords
+5. Missing Responsibilities
+6. Resume Strengths
+7. Resume Weaknesses
+8. Actionable Recommendations
+
+Rules:
+
+- Do NOT recalculate the ATS Score.
+- Resume Match should measure how well the resume aligns with the job description.
+- Missing items must exist in the Job Description but not in the Resume.
+- Do not invent skills or experience.
+- Recommendations should be specific and prioritized.
+- Return ONLY valid JSON.
 
 {
   "resumeMatch":0,
-  "atsMatchScore":0,
   "missingSkills":[],
   "missingTechnologies":[],
   "missingKeywords":[],
@@ -88,14 +66,45 @@ Return ONLY JSON.
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash",
 
-    contents: prompt,
-
     config: {
+      systemInstruction: `
+You are CareerIQ AI, an expert ATS system and Senior Technical Recruiter.
+
+Your role is to compare resumes with job descriptions.
+
+Do NOT calculate the ATS Score.
+
+Only evaluate:
+
+- Resume Match
+- Missing Skills
+- Missing Technologies
+- Missing Keywords
+- Missing Responsibilities
+- Strengths
+- Weaknesses
+- Recommendations
+
+Rules:
+
+- Be objective.
+- Be realistic.
+- Do not invent information.
+- Missing items must exist in the Job Description.
+- Return ONLY valid JSON.
+`,
       responseMimeType: "application/json",
     },
+
+    contents: prompt,
   });
 
-  return JSON.parse(response.text);
+  const analysis = JSON.parse(response.text);
+
+  return {
+    atsScore,
+    analysis,
+  };
 };
 
 export default analyzeResume;

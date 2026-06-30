@@ -1,5 +1,6 @@
 import leetcodeService from "../services/leetcode/leetcodeService.js";
 import leetcodeSummary from "../services/leetcode/leetcodeSummary.js";
+import leetcodeScorer from "../services/leetcode/leetcodeScorer.js";
 import leetcodeAnalyzer from "../services/leetcode/leetcodeAnalyzer.js";
 
 export const analyzeLeetcode = async (req, res) => {
@@ -17,20 +18,23 @@ export const analyzeLeetcode = async (req, res) => {
 
     const summary = leetcodeSummary(profile);
 
-    const analysis = await leetcodeAnalyzer(summary);
+    const score = leetcodeScorer(summary);
+
+    const analysis = await leetcodeAnalyzer(summary, score);
 
     return res.status(200).json({
       success: true,
+      score,
       summary,
       analysis,
     });
 
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
 
     return res.status(500).json({
       success: false,
-      message: err.message,
+      message: error.message,
     });
   }
 };
